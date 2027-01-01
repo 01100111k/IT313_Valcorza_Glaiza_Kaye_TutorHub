@@ -10,6 +10,7 @@ import {
 
 import SessionCard from '@/components/SessionCard';
 import FilterChip from '@/components/FilterChip';
+import StatusView from '@/components/StatusView';
 
 import { useSessions } from '@/hooks/useSessions';
 import { useFilterStore } from '@/store/useFilterStore';
@@ -57,6 +58,8 @@ export default function SessionsScreen({
 
   const {
     sessions,
+    isLoading,
+    isError,
     refreshing,
     refresh,
   } = useSessions();
@@ -92,9 +95,7 @@ export default function SessionsScreen({
           style={styles.clearButton}
           onPress={clear}
         >
-          <Text style={styles.clearText}>
-            Clear
-          </Text>
+          <Text style={styles.clearText}>Clear</Text>
         </Pressable>
       </View>
 
@@ -115,38 +116,51 @@ export default function SessionsScreen({
         ))}
       </ScrollView>
 
-      <FlatList
-        style={styles.list}
-        data={filteredSessions}
-        keyExtractor={(item) => item.id.toString()}
-        keyboardShouldPersistTaps="handled"
-        refreshing={refreshing}
-        onRefresh={refresh}
-        contentContainerStyle={styles.listContent}
-        ListHeaderComponent={
-          <Text style={styles.count}>
-            {filteredSessions.length} sessions available
-          </Text>
-        }
-        ListEmptyComponent={
-          <View style={styles.emptyContainer}>
-            <Text style={styles.emptyTitle}>
-              No sessions match your search.
+      {isLoading ? (
+        <StatusView
+          type="loading"
+          message="Loading tutoring sessions..."
+        />
+      ) : isError ? (
+        <StatusView
+          type="error"
+          message="Unable to load sessions. Please check your connection."
+          onRetry={refresh}
+        />
+      ) : (
+        <FlatList
+          style={styles.list}
+          data={filteredSessions}
+          keyExtractor={(item) => item.id.toString()}
+          keyboardShouldPersistTaps="handled"
+          refreshing={refreshing}
+          onRefresh={refresh}
+          contentContainerStyle={styles.listContent}
+          ListHeaderComponent={
+            <Text style={styles.count}>
+              {filteredSessions.length} sessions available
             </Text>
+          }
+          ListEmptyComponent={
+            <View style={styles.emptyContainer}>
+              <Text style={styles.emptyTitle}>
+                No sessions match your search.
+              </Text>
 
-            <Text style={styles.emptyText}>
-              Try another subject or category.
-            </Text>
-          </View>
-        }
-        renderItem={({ item }) => (
-          <SessionCard
-            session={item}
-            booked={false}
-            onPress={() => onSelectSession(item.id)}
-          />
-        )}
-      />
+              <Text style={styles.emptyText}>
+                Try another subject or category.
+              </Text>
+            </View>
+          }
+          renderItem={({ item }) => (
+            <SessionCard
+              session={item}
+              booked={false}
+              onPress={() => onSelectSession(item.id)}
+            />
+          )}
+        />
+      )}
     </View>
   );
 }

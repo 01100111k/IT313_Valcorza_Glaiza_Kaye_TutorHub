@@ -1,46 +1,26 @@
-import {
-  useState,
-  useRef,
-  useEffect,
-} from 'react';
+import { useQuery } from '@tanstack/react-query';
 
-import { getSessions } from '@/services/sessionsApi';
+import { fetchSessions } from '@/services/sessionsApi';
+import { TutorSession } from '@/types/tutoring';
+
+const emptySessions: TutorSession[] = [];
 
 export function useSessions() {
-  const [sessions, setSessions] = useState(getSessions);
-
-  const [refreshing, setRefreshing] =
-    useState(false);
-
-  const refreshTimer = useRef<
-    ReturnType<typeof setTimeout> | null
-  >(null);
-
-  useEffect(() => {
-    return () => {
-      if (refreshTimer.current !== null) {
-        clearTimeout(refreshTimer.current);
-      }
-    };
-  }, []);
-
-  const refresh = () => {
-    if (refreshTimer.current !== null) {
-      clearTimeout(refreshTimer.current);
-    }
-
-    setRefreshing(true);
-
-    refreshTimer.current = setTimeout(() => {
-      setSessions(getSessions());
-      setRefreshing(false);
-      refreshTimer.current = null;
-    }, 400);
-  };
+  const query = useQuery({
+    queryKey: ['sessions'],
+    queryFn: fetchSessions,
+    staleTime: 60000,
+    retry: 1,
+    networkMode: 'always',
+  });
 
   return {
-    sessions,
-    refreshing,
-    refresh,
+    sessions: query.data ?? emptySessions,
+    isLoading: query.isPending,
+    isError: query.isError,
+    refreshing: query.isRefetching,
+    refresh: () => {
+      void query.refetch();
+    },
   };
 }
