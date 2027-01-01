@@ -217,7 +217,7 @@ verification.
 - Package: com.valcorza.tutorhub
 - Build profile: Preview
 
-[Android APK Preview Build](https://expo.dev/accounts/aerh/projects/valcorza-tutorhub/builds/d2131871-9610-4470-ba43-0a17d0cbaf69)
+[Android APK Preview Build](https://expo.dev/accounts/aerh/projects/valcorza-tutorhub/builds/22f42516-1d72-4daa-99d4-0b68d933c21d?fbclid=IwY2xjawWkNhVleHRuA2FlbQIxMQBwZG9mA3NydGMGYXBwX2lkATAAAR_iehWluZXhGdxFcOg4idi7kMG0EDLHiszivpjectvkSl8p6knnSC_SWGHKRw_aem_Mn3u1vNgfmncm1dG73-Q0A)
 
 The cloud build has been completed. Installation
 and on-device verification are pending.
