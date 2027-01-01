@@ -7,6 +7,7 @@ import {
   QueryClientProvider,
 } from '@tanstack/react-query';
 
+import { AuthProvider } from '@/context/AuthContext';
 import RootNavigator from '@/navigation/RootNavigator';
 
 const queryClient = new QueryClient();
@@ -15,11 +16,13 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
-        <StatusBar style="light" />
+        <AuthProvider>
+          <StatusBar style="light" />
 
-        <NavigationContainer>
-          <RootNavigator />
-        </NavigationContainer>
+          <NavigationContainer>
+            <RootNavigator />
+          </NavigationContainer>
+        </AuthProvider>
       </QueryClientProvider>
     </SafeAreaProvider>
   );
