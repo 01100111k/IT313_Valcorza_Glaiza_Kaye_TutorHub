@@ -21,7 +21,10 @@ import PrimaryButton from '@/components/PrimaryButton';
 import { RootStackParamList } from '@/navigation/types';
 
 import { useSessions } from '@/hooks/useSessions';
+import { useBookings } from '@/hooks/useBookings';
 import { useBookSession } from '@/hooks/useBookingMutations';
+
+import { hasConflict } from '@/utils/hasConflict';
 
 type Props = NativeStackScreenProps<
   RootStackParamList,
@@ -40,6 +43,8 @@ export default function BookSessionScreen({
   const insets = useSafeAreaInsets();
 
   const { sessions } = useSessions();
+
+  const bookingState = useBookings();
   const bookingMutation = useBookSession();
 
   const [studentId, setStudentId] = useState('');
@@ -52,7 +57,25 @@ export default function BookSessionScreen({
     (item) => item.id === route.params.sessionId
   );
 
+  const bookedSessions = sessions.filter(
+    (item) =>
+      bookingState.bookings.some(
+        (booking) => booking.session_id === item.id
+      )
+  );
+
+  const conflict = session
+    ? hasConflict(session, bookedSessions)
+    : null;
+
   const handleBooking = async () => {
+    if (
+      bookingState.isLoading ||
+      bookingState.isError
+    ) {
+      return;
+    }
+
     const validationErrors: FormErrors = {};
 
     if (!/^\d{10}$/.test(studentId)) {
@@ -150,6 +173,27 @@ export default function BookSessionScreen({
           </Text>
         </View>
 
+        {conflict && (
+          <View style={styles.warning}>
+            <Text style={styles.warningTitle}>
+              Schedule Conflict
+            </Text>
+
+            <Text style={styles.warningText}>
+              This session overlaps with your booking
+              for {conflict.subject}.
+            </Text>
+
+            <Text style={styles.warningText}>
+              {conflict.day} • {conflict.start_time} - {conflict.end_time}
+            </Text>
+
+            <Text style={styles.warningText}>
+              You may still book this session.
+            </Text>
+          </View>
+        )}
+
         <Text style={styles.sectionTitle}>
           Booking Information
         </Text>
@@ -174,9 +218,25 @@ export default function BookSessionScreen({
           editable={!bookingMutation.isPending}
         />
 
+        {bookingState.isError && (
+          <Pressable onPress={bookingState.refresh}>
+            <Text style={styles.errorMessage}>
+              Unable to check your bookings. Tap to retry.
+            </Text>
+          </Pressable>
+        )}
+
         <PrimaryButton
-          title="Confirm Booking"
-          loading={bookingMutation.isPending}
+          title={
+            conflict
+              ? 'Book Anyway'
+              : 'Confirm Booking'
+          }
+          loading={
+            bookingMutation.isPending ||
+            bookingState.isLoading
+          }
+          disabled={bookingState.isError}
           onPress={handleBooking}
         />
 
@@ -240,6 +300,29 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
 
+  warning: {
+    backgroundColor: '#FEF3C7',
+    borderWidth: 1,
+    borderColor: '#F59E0B',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 20,
+  },
+
+  warningTitle: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#92400E',
+    marginBottom: 8,
+  },
+
+  warningText: {
+    fontSize: 13,
+    color: '#92400E',
+    lineHeight: 20,
+    marginBottom: 5,
+  },
+
   sectionTitle: {
     fontSize: 18,
     fontWeight: 'bold',
@@ -260,7 +343,7 @@ const styles = StyleSheet.create({
   },
 
   errorMessage: {
-    padding: 24,
+    padding: 12,
     color: '#DC2626',
   },
 });

@@ -12,12 +12,14 @@ import { TutorSession } from '@/types/tutoring';
 type SessionCardProps = {
   session: TutorSession;
   booked: boolean;
+  conflict?: boolean;
   onPress: () => void;
 };
 
 export default function SessionCard({
   session,
   booked,
+  conflict = false,
   onPress,
 }: SessionCardProps) {
   return (
@@ -54,6 +56,12 @@ export default function SessionCard({
               {session.category}
             </Text>
 
+            {conflict && (
+              <Text style={styles.conflict}>
+                Conflict
+              </Text>
+            )}
+
             {booked && (
               <Text style={styles.booked}>
                 Booked
@@ -86,6 +94,15 @@ export default function SessionCard({
 }
 
 const styles = StyleSheet.create({
+  conflict: {
+    backgroundColor: '#FEF3C7',
+    color: '#92400E',
+    fontSize: 11,
+    fontWeight: '600',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
   card: {
     backgroundColor: '#FFFFFF',
     borderRadius: 16,
