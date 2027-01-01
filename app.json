@@ -56,6 +56,11 @@
           "enableRemoteNotifications": false
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "51b65153-7722-422f-bdb6-7665f0f84aac"
+      }
+    }
   }
 }
