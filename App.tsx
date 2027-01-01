@@ -1,27 +1,17 @@
-import { Alert } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import { NavigationContainer } from '@react-navigation/native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import SessionsScreen from './src/screens/SessionsScreen';
-import { sessions } from './src/data/session';
+import RootNavigator from './src/navigation/RootNavigator';
 
 export default function App() {
-  const handleSelectSession = (sessionId: number) => {
-    const session = sessions.find(
-      (item) => item.id === sessionId
-    );
-
-    if (session) {
-      Alert.alert(session.subject);
-    }
-  };
-
   return (
-    <>
+    <SafeAreaProvider>
       <StatusBar style="light" />
 
-      <SessionsScreen
-        onSelectSession={handleSelectSession}
-      />
-    </>
+      <NavigationContainer>
+        <RootNavigator />
+      </NavigationContainer>
+    </SafeAreaProvider>
   );
 }
