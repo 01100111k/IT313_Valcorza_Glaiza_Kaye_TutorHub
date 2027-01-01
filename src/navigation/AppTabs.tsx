@@ -5,11 +5,11 @@ import { Ionicons } from '@expo/vector-icons';
 import {
   AppTabParamList,
   RootStackParamList,
-} from './types';
+} from '@/navigation/types';
 
-import SessionsScreen from '../screens/SessionsScreen';
-import MyBookingsScreen from '../screens/MyBookingsScreen';
-import ProfileScreen from '../screens/ProfileScreen';
+import SessionsScreen from '@/screens/SessionsScreen';
+import MyBookingsScreen from '@/screens/MyBookingsScreen';
+import ProfileScreen from '@/screens/ProfileScreen';
 
 const Tab = createBottomTabNavigator<AppTabParamList>();
 

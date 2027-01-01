@@ -8,8 +8,8 @@ import {
 
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 
-import { RootStackParamList } from '../navigation/types';
-import { sessions } from '../data/session';
+import { RootStackParamList } from '@/navigation/types';
+import { sessions } from '@/data/session';
 
 type Props = NativeStackScreenProps<
   RootStackParamList,

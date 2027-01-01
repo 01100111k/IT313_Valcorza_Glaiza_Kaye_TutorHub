@@ -9,15 +9,15 @@ import {
   StyleSheet,
 } from 'react-native';
 
-import SessionCard from '../components/SessionCard';
-import FilterChip from '../components/FilterChip';
+import SessionCard from '@/components/SessionCard';
+import FilterChip from '@/components/FilterChip';
 
-import { sessions } from '../data/session';
+import { sessions } from '@/data/session';
 
 import {
   filterSessions,
   FilterCategory,
-} from '../utils/filterSessions';
+} from '@/utils/filterSessions';
 
 const categories: FilterCategory[] = [
   'All',

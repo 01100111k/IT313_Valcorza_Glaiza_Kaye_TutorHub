@@ -15,9 +15,9 @@ import {
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { RootStackParamList } from '../navigation/types';
-import { sessions } from '../data/session';
-import FormField from '../components/FormField';
+import { RootStackParamList } from '@/navigation/types';
+import { sessions } from '@/data/session';
+import FormField from '@/components/FormField';
 
 type Props = NativeStackScreenProps<
   RootStackParamList,
