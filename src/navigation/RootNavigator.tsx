@@ -3,17 +3,21 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { RootStackParamList } from '@/navigation/types';
 
 import AppTabs from '@/navigation/AppTabs';
+import AuthStack from '@/navigation/AuthStack';
 
+import SplashScreen from '@/screens/SplashScreen';
 import SessionDetailsScreen from '@/screens/SessionDetailsScreen';
 import BookSessionScreen from '@/screens/BookSessionScreen';
 
+import { useAuth } from '@/context/AuthContext';
 import { useSessions } from '@/hooks/useSessions';
 
 const Stack =
   createNativeStackNavigator<RootStackParamList>();
 
-export default function RootNavigator() {
+function AppStack() {
   const { sessions } = useSessions();
+
   return (
     <Stack.Navigator
       screenOptions={{
@@ -53,4 +57,18 @@ export default function RootNavigator() {
       />
     </Stack.Navigator>
   );
+}
+
+export default function RootNavigator() {
+  const { session, loading } = useAuth();
+
+  if (loading) {
+    return <SplashScreen />;
+  }
+
+  if (!session) {
+    return <AuthStack />;
+  }
+
+  return <AppStack />;
 }
