@@ -1,7 +1,7 @@
 import {
   View,
   Text,
-  FlatList,
+  SectionList,
   Pressable,
   Alert,
   StyleSheet,
@@ -15,6 +15,12 @@ import { useBookings } from '@/hooks/useBookings';
 import { useSessions } from '@/hooks/useSessions';
 import { useCancelBooking } from '@/hooks/useBookingMutations';
 
+import {
+  groupBookingsByDay,
+  BookingItem,
+  BookingSection,
+} from '@/utils/groupBookingsByDay';
+
 type Props = {
   onSelectSession: (sessionId: number) => void;
 };
@@ -26,6 +32,11 @@ export default function MyBookingsScreen({
   const sessionState = useSessions();
 
   const cancelMutation = useCancelBooking();
+
+  const sections = groupBookingsByDay(
+    bookingState.bookings,
+    sessionState.sessions
+  );
 
   const handleRefresh = () => {
     bookingState.refresh();
@@ -46,7 +57,9 @@ export default function MyBookingsScreen({
           style: 'destructive',
           onPress: async () => {
             try {
-              await cancelMutation.mutateAsync(bookingId);
+              await cancelMutation.mutateAsync(
+                bookingId
+              );
             } catch (error) {
               Alert.alert(
                 'Cancellation Failed',
@@ -61,7 +74,10 @@ export default function MyBookingsScreen({
     );
   };
 
-  if (bookingState.isLoading || sessionState.isLoading) {
+  if (
+    bookingState.isLoading ||
+    sessionState.isLoading
+  ) {
     return (
       <StatusView
         type="loading"
@@ -70,7 +86,10 @@ export default function MyBookingsScreen({
     );
   }
 
-  if (bookingState.isError || sessionState.isError) {
+  if (
+    bookingState.isError ||
+    sessionState.isError
+  ) {
     return (
       <StatusView
         type="error"
@@ -82,14 +101,22 @@ export default function MyBookingsScreen({
 
   return (
     <View style={styles.container}>
-      <FlatList
-        data={bookingState.bookings}
-        keyExtractor={(item) => item.id.toString()}
+      <SectionList<BookingItem, BookingSection>
+        sections={sections}
+
+        keyExtractor={(item) =>
+          item.booking.id.toString()
+        }
+
         refreshing={
           bookingState.refreshing ||
           sessionState.refreshing
         }
+
         onRefresh={handleRefresh}
+
+        stickySectionHeadersEnabled={false}
+
         contentContainerStyle={styles.content}
 
         ListHeaderComponent={
@@ -116,29 +143,48 @@ export default function MyBookingsScreen({
           </View>
         }
 
+        renderSectionHeader={({ section }) => (
+          <View style={styles.sectionHeader}>
+            <Ionicons
+              name="calendar-outline"
+              size={18}
+              color="#0F172A"
+            />
+
+            <Text style={styles.sectionTitle}>
+              {section.title}
+            </Text>
+
+            <Text style={styles.sectionCount}>
+              {section.data.length}
+            </Text>
+          </View>
+        )}
+
         renderItem={({ item }) => {
-          const session = sessionState.sessions.find(
-            (session) => session.id === item.session_id
-          );
+          const { booking, session } = item;
 
           const isCancelling =
             cancelMutation.isPending &&
-            cancelMutation.variables === item.id;
+            cancelMutation.variables === booking.id;
 
           return (
             <View style={styles.card}>
               <Pressable
                 onPress={() =>
-                  onSelectSession(item.session_id)
+                  onSelectSession(
+                    booking.session_id
+                  )
                 }
               >
                 <View style={styles.cardHeader}>
                   <Text style={styles.subject}>
-                    {session?.subject ?? 'Tutoring Session'}
+                    {session?.subject ??
+                      'Tutoring Session'}
                   </Text>
 
                   <Text style={styles.badge}>
-                    {item.checked_in
+                    {booking.checked_in
                       ? 'Checked in'
                       : 'Booked'}
                   </Text>
@@ -146,7 +192,7 @@ export default function MyBookingsScreen({
 
                 <Text style={styles.schedule}>
                   {session
-                    ? `${session.day} • ${session.start_time} - ${session.end_time}`
+                    ? `${session.start_time} - ${session.end_time}`
                     : 'Schedule unavailable'}
                 </Text>
 
@@ -155,7 +201,7 @@ export default function MyBookingsScreen({
                 </Text>
 
                 <Text style={styles.topic}>
-                  Topic: {item.topic}
+                  Topic: {booking.topic}
                 </Text>
               </Pressable>
 
@@ -165,8 +211,12 @@ export default function MyBookingsScreen({
                   cancelMutation.isPending &&
                     styles.disabled,
                 ]}
+
                 disabled={cancelMutation.isPending}
-                onPress={() => handleCancel(item.id)}
+
+                onPress={() =>
+                  handleCancel(booking.id)
+                }
               >
                 <Text style={styles.cancelText}>
                   {isCancelling
@@ -197,6 +247,30 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#64748B',
     marginBottom: 12,
+  },
+
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 12,
+    marginBottom: 12,
+  },
+
+  sectionTitle: {
+    flex: 1,
+    fontSize: 17,
+    fontWeight: 'bold',
+    color: '#0F172A',
+  },
+
+  sectionCount: {
+    backgroundColor: '#E2E8F0',
+    color: '#334155',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+    fontSize: 12,
   },
 
   card: {
