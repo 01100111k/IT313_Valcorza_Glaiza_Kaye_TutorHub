@@ -1,3 +1,5 @@
+import { useCallback } from 'react';
+
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
@@ -26,11 +28,14 @@ export default function AppTabs({
 }: Props) {
   const { bookings } = useBookings();
 
-  const openSession = (sessionId: number) => {
-    navigation.navigate('SessionDetails', {
-      sessionId,
-    });
-  };
+  const openSession = useCallback(
+    (sessionId: number) => {
+      navigation.navigate('SessionDetails', {
+        sessionId,
+      });
+    },
+    [navigation]
+  );
 
   return (
     <Tab.Navigator

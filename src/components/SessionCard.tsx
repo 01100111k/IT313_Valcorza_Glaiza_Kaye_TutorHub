@@ -1,3 +1,5 @@
+import { memo } from 'react';
+
 import {
   View,
   Text,
@@ -13,10 +15,10 @@ type SessionCardProps = {
   session: TutorSession;
   booked: boolean;
   conflict?: boolean;
-  onPress: () => void;
+  onPress: (sessionId: number) => void;
 };
 
-export default function SessionCard({
+function SessionCard({
   session,
   booked,
   conflict = false,
@@ -24,7 +26,7 @@ export default function SessionCard({
 }: SessionCardProps) {
   return (
     <Pressable
-      onPress={onPress}
+      onPress={() => onPress(session.id)}
       style={({ pressed }) => [
         styles.card,
         pressed && styles.pressed,
@@ -226,3 +228,5 @@ const styles = StyleSheet.create({
     lineHeight: 19,
   },
 });
+
+export default memo(SessionCard);

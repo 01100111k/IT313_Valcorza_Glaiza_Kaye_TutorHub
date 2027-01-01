@@ -1,4 +1,9 @@
 import {
+  useMemo,
+  useCallback,
+} from 'react';
+
+import {
   View,
   Text,
   TextInput,
@@ -6,6 +11,7 @@ import {
   ScrollView,
   Pressable,
   StyleSheet,
+  type ListRenderItem,
 } from 'react-native';
 
 import SessionCard from '@/components/SessionCard';
@@ -13,12 +19,17 @@ import FilterChip from '@/components/FilterChip';
 import StatusView from '@/components/StatusView';
 
 import { useSessions } from '@/hooks/useSessions';
+import { useBookings } from '@/hooks/useBookings';
 import { useFilterStore } from '@/store/useFilterStore';
+
+import { TutorSession } from '@/types/tutoring';
 
 import {
   filterSessions,
   FilterCategory,
 } from '@/utils/filterSessions';
+
+import { hasConflict } from '@/utils/hasConflict';
 
 const categories: FilterCategory[] = [
   'All',
@@ -32,6 +43,9 @@ const categories: FilterCategory[] = [
 type SessionsScreenProps = {
   onSelectSession: (sessionId: number) => void;
 };
+
+const sessionKey = (item: TutorSession) =>
+  item.id.toString();
 
 export default function SessionsScreen({
   onSelectSession,
@@ -64,10 +78,54 @@ export default function SessionsScreen({
     refresh,
   } = useSessions();
 
-  const filteredSessions = filterSessions(
-    sessions,
-    query,
-    category
+  const { bookings } = useBookings();
+
+  const bookedIds = useMemo(
+    () =>
+      new Set(
+        bookings.map(
+          (booking) => booking.session_id
+        )
+      ),
+    [bookings]
+  );
+
+  const bookedSessions = useMemo(
+    () =>
+      sessions.filter(
+        (item) => bookedIds.has(item.id)
+      ),
+    [sessions, bookedIds]
+  );
+
+  const filteredSessions = useMemo(
+    () =>
+      filterSessions(
+        sessions,
+        query,
+        category
+      ),
+    [sessions, query, category]
+  );
+
+  const renderSession = useCallback<
+    ListRenderItem<TutorSession>
+  >(
+    ({ item }) => (
+      <SessionCard
+        session={item}
+        booked={bookedIds.has(item.id)}
+        conflict={Boolean(
+          hasConflict(item, bookedSessions)
+        )}
+        onPress={onSelectSession}
+      />
+    ),
+    [
+      bookedIds,
+      bookedSessions,
+      onSelectSession,
+    ]
   );
 
   return (
@@ -95,7 +153,9 @@ export default function SessionsScreen({
           style={styles.clearButton}
           onPress={clear}
         >
-          <Text style={styles.clearText}>Clear</Text>
+          <Text style={styles.clearText}>
+            Clear
+          </Text>
         </Pressable>
       </View>
 
@@ -131,7 +191,8 @@ export default function SessionsScreen({
         <FlatList
           style={styles.list}
           data={filteredSessions}
-          keyExtractor={(item) => item.id.toString()}
+          keyExtractor={sessionKey}
+          renderItem={renderSession}
           keyboardShouldPersistTaps="handled"
           refreshing={refreshing}
           onRefresh={refresh}
@@ -152,13 +213,6 @@ export default function SessionsScreen({
               </Text>
             </View>
           }
-          renderItem={({ item }) => (
-            <SessionCard
-              session={item}
-              booked={false}
-              onPress={() => onSelectSession(item.id)}
-            />
-          )}
         />
       )}
     </View>
