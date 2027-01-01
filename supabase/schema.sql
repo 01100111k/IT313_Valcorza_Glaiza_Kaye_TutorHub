@@ -126,3 +126,7 @@ on public.bookings
 for delete
 to authenticated
 using (auth.uid() = user_id);
+
+update public.sessions
+set lat = 8.65485,
+    lng = 124.75369;
