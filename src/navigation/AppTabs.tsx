@@ -11,14 +11,27 @@ import SessionsScreen from '@/screens/SessionsScreen';
 import MyBookingsScreen from '@/screens/MyBookingsScreen';
 import ProfileScreen from '@/screens/ProfileScreen';
 
-const Tab = createBottomTabNavigator<AppTabParamList>();
+import { useBookings } from '@/hooks/useBookings';
+
+const Tab =
+  createBottomTabNavigator<AppTabParamList>();
 
 type Props = NativeStackScreenProps<
   RootStackParamList,
   'AppTabs'
 >;
 
-export default function AppTabs({ navigation }: Props) {
+export default function AppTabs({
+  navigation,
+}: Props) {
+  const { bookings } = useBookings();
+
+  const openSession = (sessionId: number) => {
+    navigation.navigate('SessionDetails', {
+      sessionId,
+    });
+  };
+
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
@@ -70,19 +83,26 @@ export default function AppTabs({ navigation }: Props) {
       >
         {() => (
           <SessionsScreen
-            onSelectSession={(sessionId) =>
-              navigation.navigate('SessionDetails', {
-                sessionId,
-              })
-            }
+            onSelectSession={openSession}
           />
         )}
       </Tab.Screen>
 
       <Tab.Screen
         name="My Bookings"
-        component={MyBookingsScreen}
-      />
+        options={{
+          tabBarBadge:
+            bookings.length > 0
+              ? bookings.length
+              : undefined,
+        }}
+      >
+        {() => (
+          <MyBookingsScreen
+            onSelectSession={openSession}
+          />
+        )}
+      </Tab.Screen>
 
       <Tab.Screen
         name="Profile"

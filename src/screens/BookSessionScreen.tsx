@@ -3,21 +3,25 @@ import { useState } from 'react';
 import {
   View,
   Text,
-  Pressable,
-  StyleSheet,
   ScrollView,
+  Pressable,
   KeyboardAvoidingView,
   Keyboard,
   Platform,
   Alert,
+  StyleSheet,
 } from 'react-native';
 
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { RootStackParamList } from '@/navigation/types';
-import { useSessions } from '@/hooks/useSessions';
 import FormField from '@/components/FormField';
+import PrimaryButton from '@/components/PrimaryButton';
+
+import { RootStackParamList } from '@/navigation/types';
+
+import { useSessions } from '@/hooks/useSessions';
+import { useBookSession } from '@/hooks/useBookingMutations';
 
 type Props = NativeStackScreenProps<
   RootStackParamList,
@@ -35,18 +39,20 @@ export default function BookSessionScreen({
 }: Props) {
   const insets = useSafeAreaInsets();
 
+  const { sessions } = useSessions();
+  const bookingMutation = useBookSession();
+
   const [studentId, setStudentId] = useState('');
   const [topic, setTopic] = useState('');
 
-  const [errors, setErrors] = useState<FormErrors>({});
-
-  const { sessions } = useSessions();
+  const [errors, setErrors] =
+    useState<FormErrors>({});
 
   const session = sessions.find(
     (item) => item.id === route.params.sessionId
   );
 
-  const handleBooking = () => {
+  const handleBooking = async () => {
     const validationErrors: FormErrors = {};
 
     if (!/^\d{10}$/.test(studentId)) {
@@ -66,22 +72,36 @@ export default function BookSessionScreen({
     }
 
     if (!session) {
-      Alert.alert('Error', 'Session not found.');
       return;
     }
 
     Keyboard.dismiss();
 
-    Alert.alert(
-      'Form Validated',
-      `Your booking form for ${session.subject} is valid.`,
-      [
-        {
-          text: 'OK',
-          onPress: () => navigation.goBack(),
-        },
-      ]
-    );
+    try {
+      await bookingMutation.mutateAsync({
+        sessionId: session.id,
+        studentId,
+        topic: topic.trim(),
+      });
+
+      Alert.alert(
+        'Booking Confirmed',
+        'Your tutoring session has been booked successfully.',
+        [
+          {
+            text: 'OK',
+            onPress: () => navigation.goBack(),
+          },
+        ]
+      );
+    } catch (error) {
+      Alert.alert(
+        'Booking Failed',
+        error instanceof Error
+          ? error.message
+          : 'Please try again.'
+      );
+    }
   };
 
   if (!session) {
@@ -139,15 +159,9 @@ export default function BookSessionScreen({
           placeholder="Enter your 10-digit student ID"
           keyboardType="number-pad"
           value={studentId}
-          onChangeText={(value) => {
-            setStudentId(value);
-
-            setErrors((previous) => ({
-              ...previous,
-              studentId: undefined,
-            }));
-          }}
+          onChangeText={setStudentId}
           error={errors.studentId}
+          editable={!bookingMutation.isPending}
         />
 
         <FormField
@@ -155,30 +169,19 @@ export default function BookSessionScreen({
           placeholder="What topic do you need help with?"
           multiline
           value={topic}
-          onChangeText={(value) => {
-            setTopic(value);
-
-            setErrors((previous) => ({
-              ...previous,
-              topic: undefined,
-            }));
-          }}
+          onChangeText={setTopic}
           error={errors.topic}
+          editable={!bookingMutation.isPending}
+        />
+
+        <PrimaryButton
+          title="Confirm Booking"
+          loading={bookingMutation.isPending}
+          onPress={handleBooking}
         />
 
         <Pressable
-          style={({ pressed }) => [
-            styles.button,
-            pressed && styles.pressed,
-          ]}
-          onPress={handleBooking}
-        >
-          <Text style={styles.buttonText}>
-            Confirm Booking
-          </Text>
-        </Pressable>
-
-        <Pressable
+          disabled={bookingMutation.isPending}
           style={styles.cancelButton}
           onPress={() => navigation.goBack()}
         >
@@ -242,24 +245,6 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#0F172A',
     marginBottom: 20,
-  },
-
-  button: {
-    backgroundColor: '#0F172A',
-    borderRadius: 12,
-    paddingVertical: 16,
-    alignItems: 'center',
-    marginTop: 8,
-  },
-
-  pressed: {
-    opacity: 0.8,
-  },
-
-  buttonText: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#FFFFFF',
   },
 
   cancelButton: {
