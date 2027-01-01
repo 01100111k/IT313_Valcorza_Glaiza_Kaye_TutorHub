@@ -1,4 +1,5 @@
 import * as ImagePicker from 'expo-image-picker';
+import * as Location from 'expo-location';
 
 type PhotoResult =
   | {
@@ -11,6 +12,20 @@ type PhotoResult =
   | {
       type: 'denied';
       blocked: boolean;
+    };
+
+type LocationResult =
+  | {
+      type: 'success';
+      lat: number;
+      lng: number;
+    }
+  | {
+      type: 'denied';
+      blocked: boolean;
+    }
+  | {
+      type: 'unavailable';
     };
 
 const photoOptions: ImagePicker.ImagePickerOptions = {
@@ -59,5 +74,35 @@ export async function takeProfilePhoto(): Promise<PhotoResult> {
   return {
     type: 'selected',
     uri: result.assets[0].uri,
+  };
+}
+
+export async function getCurrentCoordinates(): Promise<LocationResult> {
+  const permission =
+    await Location.requestForegroundPermissionsAsync();
+
+  if (!permission.granted) {
+    return {
+      type: 'denied',
+      blocked: !permission.canAskAgain,
+    };
+  }
+
+  const enabled =
+    await Location.hasServicesEnabledAsync();
+
+  if (!enabled) {
+    return { type: 'unavailable' };
+  }
+
+  const location =
+    await Location.getCurrentPositionAsync({
+      accuracy: Location.Accuracy.High,
+    });
+
+  return {
+    type: 'success',
+    lat: location.coords.latitude,
+    lng: location.coords.longitude,
   };
 }

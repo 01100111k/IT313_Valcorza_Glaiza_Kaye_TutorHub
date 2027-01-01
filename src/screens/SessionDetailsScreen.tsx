@@ -1,15 +1,27 @@
+import { useState } from 'react';
+
 import {
   View,
   Text,
   ScrollView,
-  Pressable,
+  Alert,
+  Linking,
   StyleSheet,
 } from 'react-native';
 
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import { RootStackParamList } from '@/navigation/types';
+
 import { useSessions } from '@/hooks/useSessions';
+import { useBookings } from '@/hooks/useBookings';
+import { useCheckInBooking } from '@/hooks/useBookingMutations';
+
+import { getCurrentCoordinates } from '@/services/device';
+import { distanceM } from '@/utils/distance';
+
+import PrimaryButton from '@/components/PrimaryButton';
+import StatusView from '@/components/StatusView';
 
 type Props = NativeStackScreenProps<
   RootStackParamList,
@@ -22,17 +34,151 @@ export default function SessionDetailsScreen({
 }: Props) {
   const { sessionId } = route.params;
 
-  const { sessions } = useSessions();
+  const sessionState = useSessions();
+  const bookingState = useBookings();
 
-  const session = sessions.find(
+  const checkInMutation = useCheckInBooking();
+
+  const [locating, setLocating] = useState(false);
+
+  const session = sessionState.sessions.find(
     (item) => item.id === sessionId
   );
 
+  const booking = bookingState.bookings.find(
+    (item) => item.session_id === sessionId
+  );
+
+  const handleRefresh = () => {
+    sessionState.refresh();
+    bookingState.refresh();
+  };
+
+  const handleCheckIn = async () => {
+    if (
+      !session ||
+      !booking ||
+      booking.checked_in ||
+      locating ||
+      checkInMutation.isPending
+    ) {
+      return;
+    }
+
+    setLocating(true);
+
+    try {
+      const result = await getCurrentCoordinates();
+
+      if (result.type === 'denied') {
+        if (result.blocked) {
+          Alert.alert(
+            'Location Permission Required',
+            'Allow location access in your device settings.',
+            [
+              {
+                text: 'Cancel',
+                style: 'cancel',
+              },
+              {
+                text: 'Open Settings',
+                onPress: () => {
+                  Linking.openSettings().catch(() => {
+                    Alert.alert(
+                      'Unable to open settings'
+                    );
+                  });
+                },
+              },
+            ]
+          );
+        } else {
+          Alert.alert(
+            'Permission Denied',
+            'Location access is needed for check-in.'
+          );
+        }
+
+        return;
+      }
+
+      if (result.type === 'unavailable') {
+        Alert.alert(
+          'Location Unavailable',
+          'Please enable your device location.'
+        );
+
+        return;
+      }
+
+      const distance = distanceM(
+        result.lat,
+        result.lng,
+        session.lat,
+        session.lng
+      );
+
+      if (!Number.isFinite(distance)) {
+        Alert.alert(
+          'Location Error',
+          'Unable to calculate your current distance.'
+        );
+
+        return;
+      }
+
+      if (distance > 200) {
+        Alert.alert(
+          'Check-in Refused',
+          `You are approximately ${Math.ceil(distance)} meters away. You must be within 200 meters of the tutoring room.`
+        );
+
+        return;
+      }
+
+      await checkInMutation.mutateAsync(
+        booking.id
+      );
+
+      Alert.alert(
+        'Check-in Successful',
+        'You have successfully checked in.'
+      );
+    } catch {
+      Alert.alert(
+        'Check-in Failed',
+        'Check your location settings and internet connection, then try again.'
+      );
+    } finally {
+      setLocating(false);
+    }
+  };
+
+  if (sessionState.isLoading || bookingState.isLoading) {
+    return (
+      <StatusView
+        type="loading"
+        message="Loading session details..."
+      />
+    );
+  }
+
+  if (sessionState.isError || bookingState.isError) {
+    return (
+      <StatusView
+        type="error"
+        message="Unable to load session details."
+        onRetry={handleRefresh}
+      />
+    );
+  }
+
   if (!session) {
     return (
-      <View style={styles.container}>
-        <Text>Session not found.</Text>
-      </View>
+      <StatusView
+        type="empty"
+        message="Session not found."
+      />
     );
   }
 
@@ -45,7 +191,9 @@ export default function SessionDetailsScreen({
         <View
           style={[
             styles.avatar,
-            { backgroundColor: session.color },
+            {
+              backgroundColor: session.color,
+            },
           ]}
         >
           <Text style={styles.initial}>
@@ -64,6 +212,14 @@ export default function SessionDetailsScreen({
         <Text style={styles.category}>
           {session.category}
         </Text>
+
+        {booking && (
+          <Text style={styles.badge}>
+            {booking.checked_in
+              ? 'Checked in'
+              : 'Booked'}
+          </Text>
+        )}
       </View>
 
       <View style={styles.card}>
@@ -81,34 +237,66 @@ export default function SessionDetailsScreen({
           Session information
         </Text>
 
-        <Text style={styles.label}>Schedule</Text>
+        <Text style={styles.label}>
+          Schedule
+        </Text>
+
         <Text style={styles.value}>
           {session.day} • {session.start_time} - {session.end_time}
         </Text>
 
-        <Text style={styles.label}>Location</Text>
+        <Text style={styles.label}>
+          Location
+        </Text>
+
         <Text style={styles.value}>
           {session.room}
         </Text>
 
-        <Text style={styles.label}>Available seats</Text>
+        <Text style={styles.label}>
+          Available seats
+        </Text>
+
         <Text style={styles.value}>
           {session.seats} seats
         </Text>
       </View>
 
-      <Pressable
-        style={styles.button}
-        onPress={() =>
-          navigation.navigate('BookSession', {
-            sessionId: session.id,
-          })
-        }
-      >
-        <Text style={styles.buttonText}>
-          Book Session
-        </Text>
-      </Pressable>
+      {booking ? (
+        <View style={styles.card}>
+          <Text style={styles.sectionTitle}>
+            Attendance Check-in
+          </Text>
+
+          <Text style={styles.checkInText}>
+            Check in when you are within 200 meters
+            of the tutoring room.
+          </Text>
+
+          <PrimaryButton
+            title={
+              booking.checked_in
+                ? 'Checked In'
+                : 'Check In'
+            }
+            loading={
+              locating ||
+              checkInMutation.isPending
+            }
+            disabled={booking.checked_in}
+            onPress={handleCheckIn}
+          />
+        </View>
+      ) : (
+        <PrimaryButton
+          title="Book Session"
+          onPress={() =>
+            navigation.navigate('BookSession', {
+              sessionId: session.id,
+            })
+          }
+        />
+      )}
     </ScrollView>
   );
 }
@@ -164,6 +352,17 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
 
+  badge: {
+    backgroundColor: '#DCFCE7',
+    color: '#15803D',
+    fontWeight: '600',
+    alignSelf: 'flex-start',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 12,
+    marginTop: 10,
+  },
+
   sectionTitle: {
     fontSize: 17,
     fontWeight: 'bold',
@@ -190,16 +389,10 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
 
-  button: {
-    backgroundColor: '#0F172A',
-    borderRadius: 12,
-    padding: 16,
-    alignItems: 'center',
-  },
-
-  buttonText: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: 'bold',
+  checkInText: {
+    fontSize: 14,
+    color: '#64748B',
+    lineHeight: 21,
+    marginBottom: 16,
   },
 });

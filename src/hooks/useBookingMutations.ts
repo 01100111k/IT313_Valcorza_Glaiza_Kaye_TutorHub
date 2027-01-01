@@ -8,6 +8,7 @@ import { useAuth } from '@/context/AuthContext';
 import {
   bookSession,
   cancelBooking,
+  checkInBooking,
 } from '@/services/bookingsApi';
 
 import { bookingQueryKey } from '@/hooks/useBookings';
@@ -62,6 +63,29 @@ export function useCancelBooking() {
       }
 
       await cancelBooking(bookingId);
+    },
+
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: bookingQueryKey(userId),
+      });
+    },
+  });
+}
+
+export function useCheckInBooking() {
+  const { session } = useAuth();
+  const queryClient = useQueryClient();
+
+  const userId = session?.user.id;
+
+  return useMutation({
+    mutationFn: async (bookingId: number) => {
+      if (!userId) {
+        throw new Error('Please log in first.');
+      }
+
+      await checkInBooking(bookingId);
     },
 
     onSuccess: async () => {
