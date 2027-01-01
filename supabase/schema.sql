@@ -93,3 +93,36 @@ values
 'Practice ER diagrams, normalization, and SQL.',
 'Sat', '08:00', '10:00', 'ICT Building, Lab 3',
 8.4542, 124.6319, 7, '#DC2626');
+
+-- BOOKING ACCESS AND SECURITY POLICIES
+
+grant select, insert, update, delete
+on public.bookings to authenticated;
+
+grant usage on sequence public.bookings_id_seq
+to authenticated;
+
+create policy "Users can read own bookings"
+on public.bookings
+for select
+to authenticated
+using (auth.uid() = user_id);
+
+create policy "Users can create own bookings"
+on public.bookings
+for insert
+to authenticated
+with check (auth.uid() = user_id);
+
+create policy "Users can update own bookings"
+on public.bookings
+for update
+to authenticated
+using (auth.uid() = user_id)
+with check (auth.uid() = user_id);
+
+create policy "Users can delete own bookings"
+on public.bookings
+for delete
+to authenticated
+using (auth.uid() = user_id);
