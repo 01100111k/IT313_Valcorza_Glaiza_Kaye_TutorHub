@@ -15,6 +15,7 @@ import { RootStackParamList } from '@/navigation/types';
 
 import { useSessions } from '@/hooks/useSessions';
 import { useBookings } from '@/hooks/useBookings';
+import { useSessionReminder } from '@/hooks/useSessionReminder';
 import { useCheckInBooking } from '@/hooks/useBookingMutations';
 
 import { getCurrentCoordinates } from '@/services/device';
@@ -48,6 +49,8 @@ export default function SessionDetailsScreen({
   const booking = bookingState.bookings.find(
     (item) => item.session_id === sessionId
   );
+
+  const reminder = useSessionReminder(booking?.id, session?.subject, session?.room);
 
   const handleRefresh = () => {
     sessionState.refresh();
@@ -286,6 +289,18 @@ export default function SessionDetailsScreen({
             disabled={booking.checked_in}
             onPress={handleCheckIn}
           />
+
+          <View style={styles.reminderSection}>
+            <PrimaryButton
+              title={
+                reminder.scheduled
+                  ? 'Cancel Reminder'
+                  : 'Remind Me'
+              }
+              loading={reminder.pending}
+              onPress={reminder.toggleReminder}
+            />
+          </View>
         </View>
       ) : (
         <PrimaryButton
@@ -387,6 +402,10 @@ const styles = StyleSheet.create({
     color: '#0F172A',
     fontWeight: '500',
     marginTop: 4,
+  },
+
+  reminderSection: {
+    marginTop: 12,
   },
 
   checkInText: {

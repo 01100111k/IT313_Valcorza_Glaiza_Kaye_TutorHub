@@ -12,6 +12,7 @@ import {
 } from '@/services/bookingsApi';
 
 import { bookingQueryKey } from '@/hooks/useBookings';
+import { reminderIdentifier, cancelSessionReminder } from '@/services/remindersApi';
 
 type BookSessionInput = {
   sessionId: number;
@@ -63,6 +64,7 @@ export function useCancelBooking() {
       }
 
       await cancelBooking(bookingId);
+      await cancelSessionReminder(reminderIdentifier(userId, bookingId)).catch(() => {});
     },
 
     onSuccess: async () => {
