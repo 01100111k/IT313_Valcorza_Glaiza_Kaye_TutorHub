@@ -1,11 +1,10 @@
-import { useState } from 'react';
-
 import {
   View,
   Text,
   TextInput,
   FlatList,
   ScrollView,
+  Pressable,
   StyleSheet,
 } from 'react-native';
 
@@ -13,6 +12,7 @@ import SessionCard from '@/components/SessionCard';
 import FilterChip from '@/components/FilterChip';
 
 import { useSessions } from '@/hooks/useSessions';
+import { useFilterStore } from '@/store/useFilterStore';
 
 import {
   filterSessions,
@@ -35,10 +35,25 @@ type SessionsScreenProps = {
 export default function SessionsScreen({
   onSelectSession,
 }: SessionsScreenProps) {
-  const [query, setQuery] = useState('');
+  const query = useFilterStore(
+    (state) => state.query
+  );
 
-  const [category, setCategory] =
-    useState<FilterCategory>('All');
+  const category = useFilterStore(
+    (state) => state.category
+  );
+
+  const setQuery = useFilterStore(
+    (state) => state.setQuery
+  );
+
+  const setCategory = useFilterStore(
+    (state) => state.setCategory
+  );
+
+  const clear = useFilterStore(
+    (state) => state.clear
+  );
 
   const {
     sessions,
@@ -72,6 +87,15 @@ export default function SessionsScreen({
           autoCapitalize="none"
           autoCorrect={false}
         />
+
+        <Pressable
+          style={styles.clearButton}
+          onPress={clear}
+        >
+          <Text style={styles.clearText}>
+            Clear
+          </Text>
+        </Pressable>
       </View>
 
       <ScrollView
@@ -153,12 +177,16 @@ const styles = StyleSheet.create({
   },
 
   searchContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
     paddingHorizontal: 16,
     paddingTop: 16,
     paddingBottom: 12,
+    gap: 10,
   },
 
   searchInput: {
+    flex: 1,
     height: 48,
     backgroundColor: '#FFFFFF',
     borderRadius: 12,
@@ -166,6 +194,21 @@ const styles = StyleSheet.create({
     borderColor: '#E2E8F0',
     paddingHorizontal: 15,
     fontSize: 14,
+    color: '#0F172A',
+  },
+
+  clearButton: {
+    paddingHorizontal: 14,
+    height: 48,
+    backgroundColor: '#E2E8F0',
+    borderRadius: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+
+  clearText: {
+    fontSize: 13,
+    fontWeight: '600',
     color: '#0F172A',
   },
 
