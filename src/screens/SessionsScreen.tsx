@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState } from 'react';
 
 import {
   View,
@@ -12,7 +12,7 @@ import {
 import SessionCard from '@/components/SessionCard';
 import FilterChip from '@/components/FilterChip';
 
-import { sessions } from '@/data/session';
+import { useSessions } from '@/hooks/useSessions';
 
 import {
   filterSessions,
@@ -40,40 +40,17 @@ export default function SessionsScreen({
   const [category, setCategory] =
     useState<FilterCategory>('All');
 
-  const [data, setData] = useState(sessions);
-  const [refreshing, setRefreshing] = useState(false);
-
-  const refreshTimer = useRef<
-    ReturnType<typeof setTimeout> | null
-  >(null);
-
-  useEffect(() => {
-    return () => {
-      if (refreshTimer.current !== null) {
-        clearTimeout(refreshTimer.current);
-      }
-    };
-  }, []);
+  const {
+    sessions,
+    refreshing,
+    refresh,
+  } = useSessions();
 
   const filteredSessions = filterSessions(
-    data,
+    sessions,
     query,
     category
   );
-
-  const handleRefresh = () => {
-    if (refreshTimer.current !== null) {
-      clearTimeout(refreshTimer.current);
-    }
-
-    setRefreshing(true);
-
-    refreshTimer.current = setTimeout(() => {
-      setData([...sessions]);
-      setRefreshing(false);
-      refreshTimer.current = null;
-    }, 400);
-  };
 
   return (
     <View style={styles.container}>
@@ -120,7 +97,7 @@ export default function SessionsScreen({
         keyExtractor={(item) => item.id.toString()}
         keyboardShouldPersistTaps="handled"
         refreshing={refreshing}
-        onRefresh={handleRefresh}
+        onRefresh={refresh}
         contentContainerStyle={styles.listContent}
         ListHeaderComponent={
           <Text style={styles.count}>

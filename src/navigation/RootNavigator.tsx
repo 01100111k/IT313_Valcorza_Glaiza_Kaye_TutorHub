@@ -7,12 +7,13 @@ import AppTabs from '@/navigation/AppTabs';
 import SessionDetailsScreen from '@/screens/SessionDetailsScreen';
 import BookSessionScreen from '@/screens/BookSessionScreen';
 
-import { sessions } from '@/data/session';
+import { useSessions } from '@/hooks/useSessions';
 
 const Stack =
   createNativeStackNavigator<RootStackParamList>();
 
 export default function RootNavigator() {
+  const { sessions } = useSessions();
   return (
     <Stack.Navigator
       screenOptions={{

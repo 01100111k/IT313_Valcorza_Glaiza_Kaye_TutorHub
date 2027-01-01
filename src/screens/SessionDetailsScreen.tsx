@@ -9,7 +9,7 @@ import {
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import { RootStackParamList } from '@/navigation/types';
-import { sessions } from '@/data/session';
+import { useSessions } from '@/hooks/useSessions';
 
 type Props = NativeStackScreenProps<
   RootStackParamList,
@@ -21,6 +21,8 @@ export default function SessionDetailsScreen({
   navigation,
 }: Props) {
   const { sessionId } = route.params;
+
+  const { sessions } = useSessions();
 
   const session = sessions.find(
     (item) => item.id === sessionId

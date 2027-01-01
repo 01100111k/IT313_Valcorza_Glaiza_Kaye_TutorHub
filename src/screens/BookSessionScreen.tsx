@@ -16,7 +16,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { RootStackParamList } from '@/navigation/types';
-import { sessions } from '@/data/session';
+import { useSessions } from '@/hooks/useSessions';
 import FormField from '@/components/FormField';
 
 type Props = NativeStackScreenProps<
@@ -39,6 +39,8 @@ export default function BookSessionScreen({
   const [topic, setTopic] = useState('');
 
   const [errors, setErrors] = useState<FormErrors>({});
+
+  const { sessions } = useSessions();
 
   const session = sessions.find(
     (item) => item.id === route.params.sessionId
